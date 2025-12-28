@@ -1,0 +1,363 @@
+--// Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+--// Mobile detection
+local isMobile = UserInputService.TouchEnabled
+local function scaleTextSize(base)
+	return isMobile and math.floor(base*0.7) or base
+end
+
+--// GUI Setup
+local gui = Instance.new("ScreenGui")
+gui.Name = "UltimateGUI [Beta]"
+gui.IgnoreGuiInset = true
+gui.ResetOnSpawn = false
+gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local main = Instance.new("Frame")
+main.Size = isMobile and UDim2.new(0,360,0,215) or UDim2.new(0,720,0,430)
+main.Position = isMobile and UDim2.new(0.5,-180,0.5,-107) or UDim2.new(0.5,-360,0.5,-215)
+main.BackgroundColor3 = Color3.fromRGB(18,18,18)
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0,12)
+
+-- Close button
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0,30,0,30)
+closeBtn.Position = UDim2.new(1,-35,0,5)
+closeBtn.Text = "X"
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = scaleTextSize(18)
+closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+closeBtn.BackgroundColor3 = Color3.fromRGB(200,0,0)
+closeBtn.BorderSizePixel = 0
+closeBtn.Parent = main
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0,6)
+closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+-- Top bar
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1,0,0,50)
+topBar.BackgroundColor3 = Color3.fromRGB(14,14,14)
+topBar.BorderSizePixel = 0
+topBar.Parent = main
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0,12)
+
+-- Tab holder
+local tabHolder = Instance.new("Frame")
+tabHolder.Size = UDim2.new(1,-20,1,0)
+tabHolder.Position = UDim2.new(0,10,0,0)
+tabHolder.BackgroundTransparency = 1
+tabHolder.Parent = topBar
+
+-- Content
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1,-20,1,-70)
+content.Position = UDim2.new(0,10,0,60)
+content.BackgroundColor3 = Color3.fromRGB(22,22,22)
+content.BorderSizePixel = 0
+content.Parent = main
+Instance.new("UICorner", content).CornerRadius = UDim.new(0,10)
+
+-- Storage
+local tabs = {}
+local pages = {}
+local currentAccent = Color3.fromRGB(255,70,70)
+
+local function createTab(name,index)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0,110,0,34)
+	btn.Position = UDim2.new(0,(index-1)*120,0.5,-17)
+	btn.Text = name
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = scaleTextSize(14)
+	btn.TextColor3 = Color3.fromRGB(200,200,200)
+	btn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+	btn.BorderSizePixel = 0
+	btn.Parent = tabHolder
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0,8)
+
+	local page = Instance.new("Frame")
+	page.Size = UDim2.new(1,0,1,0)
+	page.BackgroundTransparency = 1
+	page.Visible = false
+	page.Parent = content
+
+	btn.MouseButton1Click:Connect(function()
+		for _,p in pairs(pages) do p.Visible = false end
+		for _,t in pairs(tabs) do
+			t.BackgroundColor3 = Color3.fromRGB(30,30,30)
+			t.TextColor3 = Color3.fromRGB(200,200,200)
+		end
+		page.Visible = true
+		btn.BackgroundColor3 = currentAccent
+		btn.TextColor3 = Color3.fromRGB(255,255,255)
+	end)
+
+	table.insert(tabs,btn)
+	table.insert(pages,page)
+	return page
+end
+
+-- Tabs
+local aimPage = createTab("Aim",1)
+local playerPage = createTab("Player",2)
+local visualPage = createTab("Visuals",3)
+local settingsPage = createTab("Settings",4)
+local funPage = createTab("Extra",5)
+
+-- Default
+tabs[1].BackgroundColor3 = currentAccent
+tabs[1].TextColor3 = Color3.fromRGB(255,255,255)
+pages[1].Visible = true
+
+--[[-----------------------------------
+    AIM TAB
+-----------------------------------]]--
+
+local ESPEnabled = false
+local ESPFolder = Instance.new("Folder",workspace)
+ESPFolder.Name = "ESPHighlights"
+
+local function addESP(player)
+	if ESPFolder:FindFirstChild(player.Name) then return end
+	if player.Character then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = player.Name
+		highlight.Adornee = player.Character
+		highlight.FillColor = Color3.fromRGB(255,0,0)
+		highlight.OutlineColor = Color3.fromRGB(0,0,0)
+		highlight.Parent = ESPFolder
+	end
+end
+
+Players.PlayerAdded:Connect(function(plr)
+	plr.CharacterAdded:Connect(function()
+		if ESPEnabled then addESP(plr) end
+	end)
+end)
+
+for _,plr in pairs(Players:GetPlayers()) do
+	if plr ~= LocalPlayer then
+		plr.CharacterAdded:Connect(function()
+			if ESPEnabled then addESP(plr) end
+		end)
+	end
+end
+
+local espToggle = Instance.new("TextButton")
+espToggle.Size = UDim2.new(0,200,0,40)
+espToggle.Position = UDim2.new(0,10,0,10)
+espToggle.Text = "Toggle ESP"
+espToggle.Font = Enum.Font.GothamBold
+espToggle.TextSize = scaleTextSize(14)
+espToggle.TextColor3 = Color3.fromRGB(255,255,255)
+espToggle.BackgroundColor3 = Color3.fromRGB(50,50,50)
+espToggle.Parent = aimPage
+Instance.new("UICorner",espToggle).CornerRadius = UDim.new(0,6)
+espToggle.MouseButton1Click:Connect(function()
+	ESPEnabled = not ESPEnabled
+	if ESPEnabled then
+		for _,plr in pairs(Players:GetPlayers()) do
+			if plr ~= LocalPlayer and plr.Character then
+				addESP(plr)
+			end
+		end
+	else
+		for _,h in pairs(ESPFolder:GetChildren()) do h:Destroy() end
+	end
+end)
+
+-- AimLock, TriggerBot, Silent Aim buttons
+local aimLock = Instance.new("TextButton", aimPage)
+aimLock.Size = UDim2.new(0,200,0,40)
+aimLock.Position = UDim2.new(0,10,0,60)
+aimLock.Text = "AimLock Toggle"
+aimLock.Font = Enum.Font.GothamBold
+aimLock.TextSize = scaleTextSize(14)
+aimLock.TextColor3 = Color3.fromRGB(255,255,255)
+aimLock.BackgroundColor3 = Color3.fromRGB(50,50,50)
+Instance.new("UICorner",aimLock).CornerRadius = UDim.new(0,6)
+local AimLockEnabled = false
+aimLock.MouseButton1Click:Connect(function()
+	AimLockEnabled = not AimLockEnabled
+end)
+
+local triggerBot = Instance.new("TextButton", aimPage)
+triggerBot.Size = UDim2.new(0,200,0,40)
+triggerBot.Position = UDim2.new(0,10,0,110)
+triggerBot.Text = "TriggerBot Toggle"
+triggerBot.Font = Enum.Font.GothamBold
+triggerBot.TextSize = scaleTextSize(14)
+triggerBot.TextColor3 = Color3.fromRGB(255,255,255)
+triggerBot.BackgroundColor3 = Color3.fromRGB(50,50,50)
+Instance.new("UICorner",triggerBot).CornerRadius = UDim.new(0,6)
+local TriggerBotEnabled = false
+triggerBot.MouseButton1Click:Connect(function()
+	TriggerBotEnabled = not TriggerBotEnabled
+end)
+
+local silentAim = Instance.new("TextButton", aimPage)
+silentAim.Size = UDim2.new(0,200,0,40)
+silentAim.Position = UDim2.new(0,10,0,160)
+silentAim.Text = "Silent Aim Toggle"
+silentAim.Font = Enum.Font.GothamBold
+silentAim.TextSize = scaleTextSize(14)
+silentAim.TextColor3 = Color3.fromRGB(255,255,255)
+silentAim.BackgroundColor3 = Color3.fromRGB(50,50,50)
+Instance.new("UICorner",silentAim).CornerRadius = UDim.new(0,6)
+local SilentAimEnabled = false
+silentAim.MouseButton1Click:Connect(function()
+	SilentAimEnabled = not SilentAimEnabled
+end)
+
+--[[-----------------------------------
+    PLAYER / MISC TAB
+-----------------------------------]]--
+local flyEnabled = false
+local noclipEnabled = false
+local bodyVelocity
+local flySpeed = 50
+
+local flyBtn = Instance.new("TextButton", playerPage)
+flyBtn.Size = UDim2.new(0,200,0,40)
+flyBtn.Position = UDim2.new(0,10,0,10)
+flyBtn.Text = "Fly Toggle"
+flyBtn.Font = Enum.Font.GothamBold
+flyBtn.TextSize = scaleTextSize(14)
+flyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+flyBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+Instance.new("UICorner",flyBtn).CornerRadius = UDim.new(0,6)
+flyBtn.MouseButton1Click:Connect(function()
+	flyEnabled = not flyEnabled
+	local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+	if flyEnabled and hrp then
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.MaxForce = Vector3.new(1e5,1e5,1e5)
+		bodyVelocity.Velocity = Vector3.new(0,0,0)
+		bodyVelocity.Parent = hrp
+	elseif bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+end)
+
+local noclipBtn = Instance.new("TextButton", playerPage)
+noclipBtn.Size = UDim2.new(0,200,0,40)
+noclipBtn.Position = UDim2.new(0,10,0,60)
+noclipBtn.Text = "Noclip Toggle"
+noclipBtn.Font = Enum.Font.GothamBold
+noclipBtn.TextSize = scaleTextSize(14)
+noclipBtn.TextColor3 = Color3.fromRGB(255,255,255)
+noclipBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+Instance.new("UICorner",noclipBtn).CornerRadius = UDim.new(0,6)
+noclipBtn.MouseButton1Click:Connect(function()
+	noclipEnabled = not noclipEnabled
+end)
+
+RunService.RenderStepped:Connect(function()
+	if flyEnabled and bodyVelocity then
+		local direction = Vector3.new(0,0,0)
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then direction = direction + Camera.CFrame.LookVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then direction = direction - Camera.CFrame.LookVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) then direction = direction - Camera.CFrame.RightVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) then direction = direction + Camera.CFrame.RightVector end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then direction = direction + Vector3.new(0,1,0) end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then direction = direction - Vector3.new(0,1,0) end
+		if direction.Magnitude > 0 then
+			bodyVelocity.Velocity = direction.Unit * flySpeed
+		else
+			bodyVelocity.Velocity = Vector3.new(0,0,0)
+		end
+	end
+
+	if noclipEnabled and LocalPlayer.Character then
+		for _,part in pairs(LocalPlayer.Character:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	end
+end)
+
+--[[-----------------------------------
+    SETTINGS TAB
+-----------------------------------]]--
+local Themes = {
+	Red = {Accent=Color3.fromRGB(255,70,70),BG=Color3.fromRGB(18,18,18),TopBar=Color3.fromRGB(14,14,14),Content=Color3.fromRGB(22,22,22)},
+	Blue = {Accent=Color3.fromRGB(80,140,255),BG=Color3.fromRGB(18,18,22),TopBar=Color3.fromRGB(14,14,20),Content=Color3.fromRGB(22,22,28)},
+	Green = {Accent=Color3.fromRGB(90,255,150),BG=Color3.fromRGB(16,20,18),TopBar=Color3.fromRGB(12,16,14),Content=Color3.fromRGB(20,24,22)},
+	Purple = {Accent=Color3.fromRGB(180,90,255),BG=Color3.fromRGB(20,18,22),TopBar=Color3.fromRGB(16,14,20),Content=Color3.fromRGB(26,22,30)},
+	Lava = {Accent=Color3.fromRGB(255,100,0),BG=Color3.fromRGB(50,0,0),TopBar=Color3.fromRGB(100,0,0),Content=Color3.fromRGB(75,0,0)}
+}
+
+local rainbowThemeEnabled = false
+local autoExecuteEnabled = false
+
+local function applyTheme(theme)
+	currentAccent = theme.Accent
+	main.BackgroundColor3 = theme.BG
+	topBar.BackgroundColor3 = theme.TopBar
+	content.BackgroundColor3 = theme.Content
+	for _,tab in pairs(tabs) do
+		if tab.TextColor3==Color3.fromRGB(255,255,255) then
+			tab.BackgroundColor3=currentAccent
+		end
+	end
+end
+
+local function createThemeBtn(name,theme,y)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0,200,0,40)
+	btn.Position = UDim2.new(0,10,0,y)
+	btn.Text = name.." Theme"
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = scaleTextSize(14)
+	btn.TextColor3 = Color3.fromRGB(255,255,255)
+	btn.BackgroundColor3 = theme.Accent
+	btn.Parent = settingsPage
+	Instance.new("UICorner",btn).CornerRadius=UDim.new(0,6)
+	btn.MouseButton1Click:Connect(function() applyTheme(theme) end)
+end
+
+createThemeBtn("Red",Themes.Red,60)
+createThemeBtn("Blue",Themes.Blue,110)
+createThemeBtn("Green",Themes.Green,160)
+createThemeBtn("Purple",Themes.Purple,210)
+createThemeBtn("Lava",Themes.Lava,260)
+
+local rainbowBtn = Instance.new("TextButton",settingsPage)
+rainbowBtn.Size = UDim2.new(0,200,0,40)
+rainbowBtn.Position = UDim2.new(0,10,0,310)
+rainbowBtn.Text="Rainbow GUI Toggle"
+rainbowBtn.Font=Enum.Font.GothamBold
+rainbowBtn.TextSize=scaleTextSize(14)
+rainbowBtn.TextColor3=Color3.fromRGB(255,255,255)
+rainbowBtn.BackgroundColor3=Color3.fromRGB(50,50,50)
+Instance.new("UICorner",rainbowBtn).CornerRadius=UDim.new(0,6)
+rainbowBtn.MouseButton1Click:Connect(function()
+	rainbowThemeEnabled = not rainbowThemeEnabled
+end)
+
+-- Rainbow Accent Loop
+spawn(function()
+	while wait(0.1) do
+		if rainbowThemeEnabled then
+			local r,g,b = tick()%5/5, tick()%5/5, tick()%5/5
+			currentAccent = Color3.fromHSV(tick()%1,1,1)
+			for _,tab in pairs(tabs) do
+				if tab.TextColor3==Color3.fromRGB(255,255,255) then
+					tab.BackgroundColor3=currentAccent
+				end
+			end
+		end
+	end
+end)
